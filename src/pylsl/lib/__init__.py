@@ -168,18 +168,22 @@ except StopIteration:
         err_msg += "the system search path. Alternatively, "
     err_msg += "specify the PYLSL_LIB environment variable.\n "
     raise RuntimeError(err_msg + __dload_msg)
-except OSError:
-    err_msg = "liblsl library '" + libpath + "' found but could not be loaded "
-    err_msg += "- possible platform/architecture mismatch.\n "
-    os_name = platform.system()
-    if os_name in ["Windows", "Microsoft"]:
-        err_msg += "You may need to download and install the latest Microsoft Visual C++ Redistributable."
-    elif os_name == "Linux":
+except OSError as e:
+    err_msg = f"liblsl library '{libpath}' found but could not be loaded: {e}\n "
+    if not os.path.isfile(libpath):
+        # find_library returned a bare name that the dynamic loader can't resolve (#48)
         err_msg += (
-            "If liblsl is outside the system loader search path, set PYLSL_LIB to "
-            "the full library path or add its directory to LD_LIBRARY_PATH before "
+            "The system loader could not locate it. Run `sudo ldconfig`, set PYLSL_LIB "
+            "to the full library path, or add its directory to LD_LIBRARY_PATH before "
             "starting Python."
         )
+    elif platform.system() in ["Windows", "Microsoft"]:
+        err_msg += (
+            "Possible architecture mismatch, or you may need to download and install "
+            "the latest Microsoft Visual C++ Redistributable."
+        )
+    else:
+        err_msg += "Possible platform/architecture mismatch or missing dependency."
     raise RuntimeError(err_msg + "\n " + __dload_msg)
 
 

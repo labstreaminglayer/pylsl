@@ -25,3 +25,20 @@ def test_linux_load_error_suggests_library_paths(monkeypatch, tmp_path):
     load_library.assert_called_once_with("liblsl.so.2")
     assert "PYLSL_LIB" in str(error.value)
     assert "LD_LIBRARY_PATH" in str(error.value)
+
+
+def test_existing_file_load_error_reports_mismatch(monkeypatch, tmp_path):
+    source = Path(__file__).resolve().parents[1] / "src/pylsl/lib/__init__.py"
+    loader = tmp_path / "loader.py"
+    copyfile(source, loader)
+    bad_lib = tmp_path / "liblsl.so"
+    bad_lib.write_bytes(b"not an ELF")
+    monkeypatch.setenv("PYLSL_LIB", str(bad_lib))
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    monkeypatch.setattr(ctypes, "CDLL", Mock(side_effect=OSError("invalid ELF header")))
+
+    with pytest.raises(RuntimeError, match="invalid ELF header") as error:
+        runpy.run_path(str(loader))
+
+    assert "mismatch" in str(error.value)
+    assert "LD_LIBRARY_PATH" not in str(error.value)
