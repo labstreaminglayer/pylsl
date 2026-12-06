@@ -5,7 +5,9 @@ authors = [
   { name = "Christian Kothe", email = "christian.kothe@intheon.io" },
   { name = "Chadwick Boulay", email = "chadwick.boulay@gmail.com" }
 ]
-#license = {file = "LICENSE"}  # Bug in setuptools. https://github.com/astral-sh/uv/issues/9513
+license = "MIT"
+# The platform wheels bundle liblsl.
+license-files = ["LICENSE", "licenses/liblsl-LICENSE"]
 readme = "README.md"
 requires-python = ">=3.10"
 dynamic = ["version"]
@@ -24,7 +26,6 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "Topic :: System :: Networking",
   "Topic :: Scientific/Engineering",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
   "Operating System :: MacOS",
@@ -55,16 +56,13 @@ dev = [
 ]
 
 [build-system]
-requires = ["setuptools>=64", "setuptools-scm>=8"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [tool.ruff.lint]
 # Pin the rule set explicitly. Newer ruff releases (>= 0.16) expanded the
 # default selection, which broke CI without any code change.
 select = ["E4", "E7", "E9", "F"]
-
-[tool.setuptools]
-license-files = []
 
 [tool.setuptools_scm]
 version_file = "src/pylsl/__version__.py"
