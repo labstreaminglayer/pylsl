@@ -64,20 +64,21 @@ class StreamOutlet:
         # It may be desirable to include the host name in the source_id hash to avoid collisions.
         # However, there are likely implications to re-creating the info so this is commented out
         #  until a need arises.
-        expected_src_id = str(hash((
+        from .info import _default_source_id
+        expected_src_id = _default_source_id(
             info.name(), info.type(), info.channel_count(), info.nominal_srate(), info.channel_format()
-        )))
+        )
         if info.source_id() == expected_src_id:
             old_desc = info.desc()  # save the old metadata
             import socket
-            new_source_id = str(hash((
+            new_source_id = _default_source_id(
                 info.name(),
                 info.type(),
                 info.channel_count(),
                 info.nominal_srate(),
                 info.channel_format(),
                 socket.gethostname()
-            )))
+            )
             info = StreamInfo(
                 name=info.name(),
                 type=info.type(),
