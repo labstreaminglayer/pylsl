@@ -1,8 +1,17 @@
 import ctypes
+import hashlib
 import typing
 
 from .lib import lib, string2fmt, cf_float32
 from .util import IRREGULAR_RATE, _to_str
+
+
+def _default_source_id(*key):
+    """Return an identifier derived from `key` that is the same in every process.
+
+    The built-in hash() of a str changes between processes (PYTHONHASHSEED).
+    """
+    return hashlib.sha256(repr(key).encode("utf-8")).hexdigest()[:16]
 
 
 class StreamInfo:
@@ -82,8 +91,12 @@ class StreamInfo:
             if isinstance(channel_format, str):
                 channel_format = string2fmt[channel_format]
             if source_id is None:
-                source_id = str(
-                    hash((name, type, channel_count, nominal_srate, channel_format))
+                source_id = _default_source_id(
+                    str(name),
+                    str(type),
+                    int(channel_count),
+                    float(nominal_srate),
+                    int(channel_format),
                 )
                 print(
                     f"Generated source_id: '{source_id}' for StreamInfo with name '{name}', type '{type}', "
