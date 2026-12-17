@@ -217,9 +217,7 @@ def deprecated(reason: str = None):
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            warnings.simplefilter("always", DeprecationWarning)  # ensure it shows up
             warnings.warn(message, category=DeprecationWarning, stacklevel=2)
-            warnings.simplefilter("default", DeprecationWarning)
             return func(*args, **kwargs)
 
         return wrapper
