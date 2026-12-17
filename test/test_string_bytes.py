@@ -123,3 +123,80 @@ def test_string_pull_frees_every_slot(monkeypatch):
     outlet.push_chunk(BLOBS)
     _collect(inlet, len(BLOBS), max_samples=4, as_numpy=True)
     assert freed and len(freed) % 2 == 0
+
+
+ROWS = [["a", "b"], ["c", "d"], ["e", "f"], ["g", "h"]]
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: ROWS,
+        lambda: [tuple(r) for r in ROWS],
+        lambda: np.array(ROWS),
+        lambda: np.array(ROWS, dtype=object),
+        lambda: [np.array(r) for r in ROWS],
+        lambda: [np.array(r, dtype=object) for r in ROWS],
+        lambda: np.array([[v.encode() for v in r] for r in ROWS]),
+        lambda: [v for r in ROWS for v in r],
+    ],
+    ids=[
+        "list_of_lists",
+        "list_of_tuples",
+        "str_array",
+        "object_array",
+        "list_of_str_arrays",
+        "list_of_object_arrays",
+        "bytes_array",
+        "flat",
+    ],
+)
+def test_push_chunk_row_containers_arrive_as_the_same_rows(make):
+    outlet, inlet = _pair()
+    outlet.push_chunk(make())
+    got, _ = _collect(inlet, len(ROWS))
+    assert got == ROWS
+
+
+def test_push_chunk_object_array_of_bytes_keeps_blobs():
+    outlet, inlet = _pair(as_numpy=True)
+    outlet.push_chunk(np.array(BLOBS[:2], dtype=object))
+    got, _ = _collect(inlet, 2)
+    assert [list(r) for r in got] == BLOBS[:2]
+
+
+def test_push_chunk_column_array_on_one_channel_stream():
+    outlet, inlet = _pair(channel_count=1)
+    outlet.push_chunk(np.array([["a"], ["b"], ["c"]]))
+    got, _ = _collect(inlet, 3)
+    assert got == [["a"], ["b"], ["c"]]
+
+
+def test_push_chunk_relays_a_pulled_numpy_chunk():
+    outlet, inlet = _pair(as_numpy=True)
+    relay_outlet, relay_inlet = _pair()
+    outlet.push_chunk(ROWS)
+    chunk, _ = _collect(inlet, len(ROWS), as_numpy=True)
+    relay_outlet.push_chunk(np.asarray(chunk))
+    got, _ = _collect(relay_inlet, len(ROWS))
+    assert got == ROWS
+
+
+def test_push_chunk_uint8_rows_are_blobs_on_one_channel_stream():
+    outlet, inlet = _pair(channel_count=1, as_numpy=True)
+    frames = np.frombuffer(bytes(range(12)), np.uint8).reshape(3, 4)
+    outlet.push_chunk(frames)
+    got, _ = _collect(inlet, 3)
+    assert [r[0] for r in got] == [bytes(f) for f in frames]
+
+
+def test_push_chunk_empty_text_array_sends_nothing():
+    outlet, _ = _pair()
+    outlet.push_chunk(np.empty((0, 3), dtype=str))
+
+
+@pytest.mark.parametrize("shape", [(2, 3), (3, 1), (2, 2, 2)])
+def test_push_chunk_array_with_wrong_shape_raises(shape):
+    outlet, _ = _pair()
+    with pytest.raises(ValueError, match="number of channels"):
+        outlet.push_chunk(np.full(shape, "a"))

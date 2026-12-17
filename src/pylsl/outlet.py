@@ -241,8 +241,24 @@ class StreamOutlet:
             )
             return
         # String streams: flatten, encode, and hand liblsl an array of char*.
+        if isinstance(x, np.ndarray) and x.dtype.kind in "USO":
+            if x.size == 0:
+                return  # don't send empty chunks
+            if x.ndim > 2 or (x.ndim == 2 and x.shape[1] != self.channel_count):
+                raise ValueError(
+                    "Each sample must have the same number of channels ("
+                    + str(self.channel_count)
+                    + ")."
+                )
+            x = x.reshape(-1).tolist()
         if len(x):
-            if type(x[0]) is list:
+            # Rows of text values are flattened. Rows of bytes-like values are
+            # single values and stay as they are.
+            if isinstance(x[0], (list, tuple)) or (
+                isinstance(x[0], np.ndarray)
+                and x[0].ndim == 1
+                and x[0].dtype.kind in "USO"
+            ):
                 x = [v for sample in x for v in sample]
             n_values = len(x)
             if n_values % self.channel_count != 0:
