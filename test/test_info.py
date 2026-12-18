@@ -1,5 +1,6 @@
 import hashlib
 import os
+import socket
 import subprocess
 import sys
 
@@ -26,7 +27,7 @@ def test_info_src_id():
         channel_format=fmt,
         source_id=None,
     )
-    key = repr((name, strm_type, chans, srate, int(fmt)))
+    key = repr((name, strm_type, chans, srate, int(fmt), socket.gethostname()))
     expected_src_id = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
     assert info.source_id() == expected_src_id
 
@@ -40,17 +41,7 @@ def test_info_src_id():
     outlet = pylsl.StreamOutlet(info)
     outlet_info = outlet.get_info()
 
-    """
-    # See comment block in StreamOutlet.__init__ to see why this is commented out.
-    import socket
-    from pylsl.info import _default_source_id
-    outlet_expected_source_id = _default_source_id(
-        name, strm_type, chans, srate, int(fmt), socket.gethostname()
-    )
-    """
-    outlet_expected_source_id = expected_src_id
-
-    assert outlet_info.source_id() == outlet_expected_source_id
+    assert outlet_info.source_id() == expected_src_id
     out_desc = outlet_info.desc()
     assert out_desc.child_value("manufacturer") == "pytest"
     assert outlet_info.get_channel_labels() == [
@@ -71,9 +62,30 @@ def _source_id_in_new_process(hash_seed):
     return out.stdout.splitlines()[-1]
 
 
-def test_default_source_id_is_the_same_in_every_process():
+def test_default_source_id_is_the_same_in_every_process_on_the_same_host():
     ids = {_source_id_in_new_process(seed) for seed in (1, 2)}
     assert len(ids) == 1
+
+
+def test_default_source_id_distinguishes_hostnames(monkeypatch):
+    monkeypatch.setattr(pylsl.info, "gethostname", lambda: "lab-host-a", raising=False)
+    first = pylsl.StreamInfo("N", "T", 4, 100, pylsl.cf_float32).source_id()
+
+    monkeypatch.setattr(pylsl.info, "gethostname", lambda: "lab-host-b", raising=False)
+    second = pylsl.StreamInfo("N", "T", 4, 100, pylsl.cf_float32).source_id()
+
+    assert first != second
+
+
+@pytest.mark.parametrize("source_id", ["instrument-42", ""])
+def test_explicit_source_id_does_not_use_hostname(monkeypatch, source_id):
+    def unexpected_hostname_lookup():
+        pytest.fail("Explicit source ids do not require a hostname")
+
+    monkeypatch.setattr(
+        pylsl.info, "gethostname", unexpected_hostname_lookup, raising=False
+    )
+    assert pylsl.StreamInfo(source_id=source_id).source_id() == source_id
 
 
 def test_default_source_id_ignores_int_or_float_spelling_of_the_rate():
