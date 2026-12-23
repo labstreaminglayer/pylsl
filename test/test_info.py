@@ -5,6 +5,34 @@ import pylsl
 _has_reset_uid = hasattr(pylsl.info.lib, "lsl_reset_uid")
 
 
+def test_get_channel_labels_skips_other_elements():
+    info = pylsl.StreamInfo("T", "EEG", 2, 250, "float32", "src")
+    channels = info.desc().append_child("channels")
+    channels.append_child("channel").append_child_value("label", "Fp1")
+    channels.append_child_value("reference", "Cz")
+    channels.append_child("channel").append_child_value("label", "Fp2")
+
+    assert info.get_channel_labels() == ["Fp1", "Fp2"]
+
+
+def test_set_channel_labels_only_updates_and_prunes_channels():
+    info = pylsl.StreamInfo("T", "EEG", 2, 250, "float32", "src")
+    channels = info.desc().append_child("channels")
+    channels.append_child("channel").append_child_value("type", "EEG")
+    channels.append_child_value("reference", "Cz")
+    channels.append_child("channel").append_child_value("type", "EOG")
+    channels.append_child("channel").append_child_value("label", "extra")
+    channels.append_child_value("montage", "10-20")
+
+    info.set_channel_labels(["F3", "VEOG"])
+
+    assert channels.child_value("reference") == "Cz"
+    assert channels.child("reference").child("label").empty()
+    assert channels.child_value("montage") == "10-20"
+    assert info.get_channel_types() == ["EEG", "EOG"]
+    assert info.get_channel_labels() == ["F3", "VEOG"]
+
+
 def test_info_src_id():
     name = "TestName"
     strm_type = "TestType"

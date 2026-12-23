@@ -358,7 +358,7 @@ class StreamInfo:
                 ch_infos.append(ch_info)
             else:
                 ch_infos.append(None)
-            ch = ch.next_sibling()
+            ch = ch.next_sibling("channel")
         if all(ch_info is None for ch_info in ch_infos):
             return None
         if len(ch_infos) != self.channel_count():
@@ -435,7 +435,7 @@ class StreamInfo:
         for ch_info in ch_infos:
             ch = channels.append_child("channel") if ch.empty() else ch
             StreamInfo._set_description_node(ch, {name: ch_info})
-            ch = ch.next_sibling()
+            ch = ch.next_sibling("channel")
         StreamInfo._prune_description_node(ch, channels)
 
     # -- Helper methods to interact with the XMLElement tree ---------------------------
@@ -454,7 +454,7 @@ class StreamInfo:
         # this is useful in case the sinfo is tempered with and had more entries of type
         # 'node' than it should.
         while not node.empty():
-            node_next = node.next_sibling()
+            node_next = node.next_sibling(node.name())
             parent.remove_child(node)
             node = node_next
 
