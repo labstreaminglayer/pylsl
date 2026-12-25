@@ -14,7 +14,7 @@ from typing import List
 
 import numpy as np
 import pyqtgraph as pg
-from pyqtgraph.Qt import QtCore, QtGui
+from pyqtgraph.Qt import QtCore
 
 import pylsl
 
@@ -188,7 +188,7 @@ def main():
 
     # Start Qt event loop unless running in interactive mode or using pyside.
     if (sys.flags.interactive != 1) or not hasattr(QtCore, "PYQT_VERSION"):
-        QtGui.QGuiApplication.instance().exec_()
+        pg.exec()
 
 
 if __name__ == "__main__":
