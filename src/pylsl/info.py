@@ -607,9 +607,10 @@ class XMLElement:
         """Prepend a copy of the specified element as a child."""
         return XMLElement(lib.lsl_prepend_copy(self.e, elem.e))
 
-    def remove_child(self, rhs: "XMLElement") -> None:
+    def remove_child(self, rhs: typing.Union["XMLElement", str]) -> None:
         """Remove a given child element, specified by name or as element."""
         if type(rhs) is XMLElement:
             lib.lsl_remove_child(self.e, rhs.e)
         else:
-            lib.lsl_remove_child_n(self.e, rhs)
+            name = str.encode(rhs) if isinstance(rhs, str) else rhs
+            lib.lsl_remove_child_n(self.e, name)
