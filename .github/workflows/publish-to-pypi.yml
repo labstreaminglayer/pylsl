@@ -137,7 +137,7 @@ jobs:
 
       - name: Test wheel
         run: |
-          pip install dist/*.whl
+          pip install --prefer-binary dist/*.whl  # NumPy >= 2.6 has no win32 wheels
           python -c "import pylsl; print(pylsl.library_info())"
 
       - name: Upload wheels
