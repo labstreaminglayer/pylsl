@@ -48,14 +48,14 @@ jobs:
             arch: amd64
             pyarch: x64
             asset: "liblsl-${LSL_RELEASE}-Win_x86_64.zip"
-            extract: "unzip -oj liblsl.zip '*/bin/lsl.dll' -d src/pylsl/lib"
+            extract: "/c/Windows/System32/tar.exe -xf liblsl.zip --strip-components=2 -C src/pylsl/lib '*/bin/lsl.dll'"
             platform_tag: "win_amd64"
           - name: "Windows x86"
             os: windows-latest
             arch: i386
             pyarch: x86
             asset: "liblsl-${LSL_RELEASE}-Win_i386.zip"
-            extract: "unzip -oj liblsl.zip '*/bin/lsl.dll' -d src/pylsl/lib"
+            extract: "/c/Windows/System32/tar.exe -xf liblsl.zip --strip-components=2 -C src/pylsl/lib '*/bin/lsl.dll'"
             platform_tag: "win32"
           - name: "macOS universal"
             os: macos-latest
@@ -137,7 +137,7 @@ jobs:
 
       - name: Test wheel
         run: |
-          pip install dist/*.whl
+          pip install --prefer-binary dist/*.whl  # NumPy >= 2.6 has no win32 wheels
           python -c "import pylsl; print(pylsl.library_info())"
 
       - name: Upload wheels

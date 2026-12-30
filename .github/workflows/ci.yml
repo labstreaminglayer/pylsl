@@ -39,7 +39,7 @@ jobs:
       shell: bash
       run: |
         curl -L ${LSL_RELEASE_URL}/liblsl-${LSL_RELEASE}-Win_x86_64.zip -o liblsl.zip
-        unzip -oj liblsl.zip '*/bin/lsl.dll' -d src/pylsl/lib/
+        /c/Windows/System32/tar.exe -xf liblsl.zip --strip-components=2 -C src/pylsl/lib '*/bin/lsl.dll'
     - name: Install liblsl (MacOS)
       if: matrix.os == 'macos-latest'
       run: |
