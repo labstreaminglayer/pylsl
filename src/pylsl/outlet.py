@@ -179,6 +179,15 @@ class StreamOutlet:
                 + ")."
             )
 
+    def _check_timestamp_length(self, timestamp_c, n_values):
+        """Raise if a list of time stamps does not have one value per sample."""
+        n_samples = n_values // self.channel_count
+        if isinstance(timestamp_c, ctypes.Array) and len(timestamp_c) != n_samples:
+            raise ValueError(
+                "The list of time stamps (" + str(len(timestamp_c)) + ") must have "
+                "one value per sample (" + str(n_samples) + ")."
+            )
+
     def push_chunk(self, x, timestamp: float = 0.0, pushthrough: bool = True):
         """Push a list of samples into the outlet.
 
@@ -192,7 +201,7 @@ class StreamOutlet:
                      automatically derived according to the sampling rate of
                      the stream.
                      If list of floats: the time stamps for each sample.
-                     Must be the same length as `samples`.
+                     Must have one value per sample.
         pushthrough Whether to push the chunk through to the receivers instead
                     of buffering it with subsequent samples. Note that the
                     chunk_size, if specified at outlet construction, takes
@@ -230,6 +239,7 @@ class StreamOutlet:
                     + str(self.channel_count)
                     + ")."
                 )
+            self._check_timestamp_length(timestamp_c, n_values)
             handle_error(
                 liblsl_push_chunk_func(
                     self.obj,
@@ -251,6 +261,7 @@ class StreamOutlet:
                     + str(self.channel_count)
                     + ")."
                 )
+            self._check_timestamp_length(timestamp_c, n_values)
             # One NUL-separated buffer plus a vectorised pointer/length table
             # is far cheaper than constructing a ctypes c_char_p array element
             # by element. `buf`, `ptrs` and `lengths` must outlive the call.
