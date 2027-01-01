@@ -17,13 +17,26 @@ def main():
     #  to interpret the content
     info = StreamInfo("MyMarkerStream", "Markers", 1, 0, "string", "myuidw43536")
 
+    # These synthetic markers stand for auditory and visual cues. Publish the
+    # code meanings once, before creating the outlet. The XML names are local
+    # to this example. The SSTIM identifiers can be read without a network lookup.
+    modalities = {
+        "A": "https://w3id.org/sstim/vocab#modalityAuditory",
+        "V": "https://w3id.org/sstim/vocab#modalityVisual",
+    }
+    codes = info.desc().append_child("marker_codes")
+    for code, modality in modalities.items():
+        marker = codes.append_child("marker")
+        marker.append_child_value("code", code)
+        marker.append_child_value("modality", modality)
+
     # next make an outlet
     outlet = StreamOutlet(info)
 
     print("now sending markers...")
-    markernames = ["Test", "Blah", "Marker", "XXX", "Testtest", "Test-1-2-3"]
+    markernames = list(modalities)
     while True:
-        # pick a sample to send an wait for a bit
+        # pick a sample to send and wait for a bit
         outlet.push_sample([random.choice(markernames)])
         time.sleep(random.random() * 3)
 
