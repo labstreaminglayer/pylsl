@@ -48,6 +48,17 @@ def test_info_src_id():
     ]
 
 
+@pytest.mark.parametrize("name", ["manufacturer", b"manufacturer"])
+def test_remove_child_by_name(name):
+    info = pylsl.StreamInfo("T", source_id="src")
+    desc = info.desc()
+    desc.append_child_value("manufacturer", "pytest")
+    desc.append_child_value("model", "m1")
+    desc.remove_child(name)
+    assert desc.child("manufacturer").empty()
+    assert desc.child_value("model") == "m1"
+
+
 @pytest.mark.skipif(
     not _has_reset_uid, reason="requires liblsl >= 1.18.0 (lsl_reset_uid)"
 )
