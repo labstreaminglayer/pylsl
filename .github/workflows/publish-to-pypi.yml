@@ -8,6 +8,11 @@ on:
       - main
   workflow_dispatch:
 
+# A new push to a PR cancels that PR's older run. Other events are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   LSL_RELEASE_URL: "https://github.com/sccn/liblsl/releases/download/v1.18.0.b10"
   LSL_RELEASE: "1.18.0"
